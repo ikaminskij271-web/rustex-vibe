@@ -6,14 +6,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0a0f14">
-<title>VibeRust Mobile</title>
+<title>VibeRust — 1km Map</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
   html,body { width:100%; height:100%; overflow:hidden; background:#000; font-family:'Segoe UI',sans-serif; color:#eee; touch-action:none; }
   canvas { display:block; }
   #hud { position:fixed; inset:0; pointer-events:none; z-index:10; }
 
-  #crosshair { position:absolute; left:50%; top:50%; width:30px; height:30px; transform:translate(-50%,-50%); }
+  #crosshair { position:absolute; left:50%; top:50%; width:20px; height:20px; transform:translate(-50%,-50%); }
   #crosshair::before, #crosshair::after { content:''; position:absolute; background:#0f0; box-shadow:0 0 6px #0f0; }
   #crosshair::before { left:50%; top:0; width:2px; height:100%; transform:translateX(-50%); }
   #crosshair::after { top:50%; left:0; height:2px; width:100%; transform:translateY(-50%); }
@@ -24,66 +24,35 @@
   #recoil-bar { position:absolute; top:70px; right:20px; width:140px; height:6px; background:#222; border-radius:3px; overflow:hidden; padding-top:env(safe-area-inset-top); }
   #recoil-fill { height:100%; width:0%; background:linear-gradient(90deg,#0f0,#ff0,#f00); }
 
-  #joystick {
-    position:absolute; left:20px; bottom:calc(20px + env(safe-area-inset-bottom));
-    width:140px; height:140px; border-radius:50%;
-    background:rgba(255,255,255,.08); border:2px solid rgba(0,255,120,.3);
-    pointer-events:auto;
-  }
-  #joystick-knob {
-    position:absolute; left:50%; top:50%; width:60px; height:60px; border-radius:50%;
-    background:rgba(0,255,120,.35); border:2px solid #0f0; transform:translate(-50%,-50%);
-  }
+  #joystick { position:absolute; left:20px; bottom:calc(20px + env(safe-area-inset-bottom)); width:130px; height:130px; border-radius:50%; background:rgba(255,255,255,.08); border:2px solid rgba(0,255,120,.3); pointer-events:auto; }
+  #joystick-knob { position:absolute; left:50%; top:50%; width:55px; height:55px; border-radius:50%; background:rgba(0,255,120,.35); border:2px solid #0f0; transform:translate(-50%,-50%); }
 
-  .btn {
-    position:absolute; border-radius:50%; background:rgba(0,255,120,.2);
-    border:2px solid #0f0; color:#fff; font-size:16px; font-weight:bold;
-    display:flex; align-items:center; justify-content:center;
-    pointer-events:auto; text-shadow:0 0 4px #000;
-  }
-  .btn:active { background:rgba(0,255,120,.5); }
-  #btn-fire   { right:20px; bottom:calc(20px + env(safe-area-inset-bottom)); width:100px; height:100px; font-size:14px; }
-  #btn-ads    { right:130px; bottom:calc(40px + env(safe-area-inset-bottom)); width:70px; height:70px; font-size:12px; }
-  #btn-jump   { right:20px; bottom:calc(140px + env(safe-area-inset-bottom)); width:70px; height:70px; font-size:22px; }
-  #btn-reload { right:130px; bottom:calc(130px + env(safe-area-inset-bottom)); width:70px; height:70px; font-size:14px; }
-  #btn-inv    { left:180px; bottom:calc(20px + env(safe-area-inset-bottom)); width:60px; height:60px; font-size:24px; }
-  #btn-craft  { left:180px; bottom:calc(90px + env(safe-area-inset-bottom)); width:60px; height:60px; font-size:24px; }
+  .btn { position:absolute; border-radius:50%; background:rgba(0,255,120,.2); border:2px solid #0f0; color:#fff; font-size:14px; font-weight:bold; display:flex; align-items:center; justify-content:center; pointer-events:auto; text-shadow:0 0 4px #000; }
+  .btn:active { background:rgba(0,255,120,.6); }
+  
+  /* Разнесенные кнопки */
+  #btn-fire   { right:20px; bottom:calc(20px + env(safe-area-inset-bottom)); width:85px; height:85px; font-size:16px; }
+  #btn-jump   { right:120px; bottom:calc(20px + env(safe-area-inset-bottom)); width:60px; height:60px; font-size:24px; }
+  #btn-ads    { right:20px; bottom:calc(120px + env(safe-area-inset-bottom)); width:60px; height:60px; font-size:12px; }
+  #btn-reload { right:120px; bottom:calc(95px + env(safe-area-inset-bottom)); width:60px; height:60px; font-size:14px; }
+  #btn-inv    { left:180px; bottom:calc(20px + env(safe-area-inset-bottom)); width:50px; height:50px; font-size:20px; }
+  #btn-craft  { left:180px; bottom:calc(80px + env(safe-area-inset-bottom)); width:50px; height:50px; font-size:20px; }
 
-  #inventory, #crafting {
-    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
-    background:rgba(15,18,22,.97); border:1px solid #3a5; border-radius:10px;
-    padding:18px; width:90%; max-width:500px; max-height:80vh; overflow-y:auto;
-    pointer-events:auto; display:none; z-index:20;
-  }
+  #inventory, #crafting { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:rgba(15,18,22,.97); border:1px solid #3a5; border-radius:10px; padding:18px; width:90%; max-width:500px; max-height:80vh; overflow-y:auto; pointer-events:auto; display:none; z-index:20; }
   #inventory.open, #crafting.open { display:block; }
   h2 { color:#3f6; margin-bottom:12px; font-size:16px; letter-spacing:1px; }
   .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:12px; }
-  .slot { height:60px; background:#1a1f26; border:1px solid #2a3540; border-radius:6px;
-          display:flex; flex-direction:column; align-items:center; justify-content:center;
-          font-size:10px; color:#9ab; position:relative; }
+  .slot { height:60px; background:#1a1f26; border:1px solid #2a3540; border-radius:6px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:10px; color:#9ab; position:relative; }
   .slot .icon { font-size:20px; }
   .slot .qty { position:absolute; bottom:2px; right:4px; color:#3f6; font-weight:bold; font-size:11px; }
-  .recipe { display:flex; justify-content:space-between; align-items:center;
-            padding:8px; background:#1a1f26; border-radius:6px; margin-bottom:6px; border:1px solid #2a3540; }
+  .recipe { display:flex; justify-content:space-between; align-items:center; padding:8px; background:#1a1f26; border-radius:6px; margin-bottom:6px; border:1px solid #2a3540; }
   .recipe small { font-size:10px; }
-  .recipe button { background:#2a5; color:#fff; border:none; padding:6px 12px;
-                   border-radius:4px; font-weight:bold; font-size:12px; }
+  .recipe button { background:#2a5; color:#fff; border:none; padding:6px 12px; border-radius:4px; font-weight:bold; font-size:12px; }
   .recipe button:disabled { background:#333; color:#666; }
-  .close-btn { position:absolute; top:8px; right:12px; background:none; border:none;
-               color:#f55; font-size:22px; cursor:pointer; }
+  .close-btn { position:absolute; top:8px; right:12px; background:none; border:none; color:#f55; font-size:22px; cursor:pointer; }
 
-  .dmg {
-    position:absolute; font-weight:900;
-    text-shadow: 0 0 8px #000, 0 2px 4px #000;
-    animation: dmgFloat 1s ease-out forwards;
-    pointer-events:none; z-index:5;
-  }
-  @keyframes dmgFloat {
-    0%   { opacity:0; transform:translate(-50%,-50%) scale(0.5); }
-    15%  { opacity:1; transform:translate(-50%,-50%) scale(1.3); }
-    40%  { opacity:1; transform:translate(-50%,-80%) scale(1.1); }
-    100% { opacity:0; transform:translate(-50%,-150%) scale(0.9); }
-  }
+  .dmg { position:absolute; font-weight:900; text-shadow: 0 0 8px #000, 0 2px 4px #000; animation: dmgFloat 1s ease-out forwards; pointer-events:none; z-index:5; }
+  @keyframes dmgFloat { 0% { opacity:0; transform:translate(-50%,-50%) scale(0.5); } 15% { opacity:1; transform:translate(-50%,-50%) scale(1.3); } 40% { opacity:1; transform:translate(-50%,-80%) scale(1.1); } 100% { opacity:0; transform:translate(-50%,-150%) scale(0.9); } }
 
   #killfeed { position:absolute; top:100px; left:20px; font-size:13px; color:#3f6; text-shadow:0 0 4px #000; pointer-events:none; }
   #hitmarker { position:absolute; left:50%; top:50%; width:20px; height:20px; transform:translate(-50%,-50%); opacity:0; transition:opacity .1s; }
@@ -128,190 +97,105 @@
 <script type="module">
 import * as THREE from 'three';
 
-// ==================== ОПТИМИЗАЦИЯ: настройки под мобилу ====================
+// ==================== НАСТРОЙКИ ====================
 const IS_MOBILE = /Mobi|Android/i.test(navigator.userAgent) || innerWidth < 900;
-const SHADOWS = !IS_MOBILE;          // тени отключаем на телефоне
+const SHADOWS = !IS_MOBILE; 
 const MAX_DPR = IS_MOBILE ? 1.5 : 2;
-const FOG_NEAR = IS_MOBILE ? 20 : 30;
 const FOG_FAR  = IS_MOBILE ? 60 : 90;
 
 // ==================== СЦЕНА ====================
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a0f14);
-scene.fog = new THREE.Fog(0x0a0f14, FOG_NEAR, FOG_FAR);
+scene.fog = new THREE.Fog(0x0a0f14, 20, FOG_FAR);
 const camera = new THREE.PerspectiveCamera(80, innerWidth/innerHeight, 0.1, 150);
-const renderer = new THREE.WebGLRenderer({
-  antialias: !IS_MOBILE,
-  powerPreference:'high-performance',
-  stencil:false,
-  depth:true
-});
+const renderer = new THREE.WebGLRenderer({ antialias: !IS_MOBILE, powerPreference:'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_DPR));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = SHADOWS;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.sortObjects = true;
 document.body.appendChild(renderer.domElement);
 
-// ==================== СВЕТ (оптимизированный) ====================
-scene.add(new THREE.AmbientLight(0x50607a, 1.3));
+// Свет
+scene.add(new THREE.AmbientLight(0x50607a, 1.4));
 scene.add(new THREE.HemisphereLight(0x88aacc, 0x334433, 0.8));
-const sun = new THREE.DirectionalLight(0xffe6b0, 1.6);
+const sun = new THREE.DirectionalLight(0xffe6b0, 1.8);
 sun.position.set(30, 50, 20);
 if (SHADOWS) {
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024,1024);
   sun.shadow.camera.left=-40; sun.shadow.camera.right=40;
   sun.shadow.camera.top=40; sun.shadow.camera.bottom=-40;
-  sun.shadow.camera.near = 1;
-  sun.shadow.camera.far = 100;
   sun.shadow.bias = -0.001;
 }
 scene.add(sun);
 
-// ==================== МИР ====================
+// ==================== МИР (1х1 КМ) ====================
 const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(200,200,1,1),
+  new THREE.PlaneGeometry(2000, 2000),
   new THREE.MeshStandardMaterial({ color:0x3a4a3a, roughness:0.9, flatShading:true })
 );
 ground.rotation.x = -Math.PI/2;
 ground.receiveShadow = SHADOWS;
-ground.matrixAutoUpdate = false;
-ground.updateMatrix();
 scene.add(ground);
 
-// Сетку убираем — это лишний draw call
-// Вместо неё — простая тёмная плоскость уже есть
+const obstacles = []; 
+const MAT_CRATE = new THREE.MeshStandardMaterial({ color:0x8b6b3f, roughness:0.8, flatShading:true });
+const MAT_TRUNK = new THREE.MeshStandardMaterial({ color:0x5a3a20, flatShading:true });
+const MAT_LEAF  = new THREE.MeshStandardMaterial({ color:0x2a5a2a, flatShading:true });
+const GEO_BOX   = new THREE.BoxGeometry(1,1,1);
+const GEO_TRUNK = new THREE.CylinderGeometry(0.3,0.4,3, 5);
+const GEO_LEAF  = new THREE.ConeGeometry(1.8,3.5, 5);
 
-// ==================== ОБЩИЕ МАТЕРИАЛЫ (переиспользуем!) ====================
-const matMetal = new THREE.MeshStandardMaterial({ color:0x1a1a1a, metalness:0.9, roughness:0.4 });
-const matWood  = new THREE.MeshStandardMaterial({ color:0x6b3a1a, roughness:0.7 });
-const matDark  = new THREE.MeshStandardMaterial({ color:0x0a0a0a, roughness:0.6 });
-const matCrate = new THREE.MeshStandardMaterial({ color:0x8b6b3f, roughness:0.8, flatShading:true });
-const matTrunk = new THREE.MeshStandardMaterial({ color:0x5a3a20, flatShading:true });
-const matLeaf  = new THREE.MeshStandardMaterial({ color:0x2a5a2a, flatShading:true });
-const matEnemyBody = new THREE.MeshStandardMaterial({ color:0xcc3333, flatShading:true });
-const matEnemyHead = new THREE.MeshStandardMaterial({ color:0xffccaa, flatShading:true });
-const matNpcBody = new THREE.MeshStandardMaterial({ color:0x2277cc, roughness:0.5, metalness:0.2, flatShading:true });
-const matNpcHead = new THREE.MeshStandardMaterial({ color:0xffddbb, roughness:0.7, flatShading:true });
+function generateChunk() {
+  const cx = Math.round(player.pos.x / 50) * 50;
+  const cz = Math.round(player.pos.z / 50) * 50;
+  
+  const chunkKey = `${cx}_${cz}`;
+  if (generatedChunks.has(chunkKey)) return;
+  generatedChunks.add(chunkKey);
 
-// ==================== ОБЩИЕ ГЕОМЕТРИИ (переиспользуем!) ====================
-const geoBox = new THREE.BoxGeometry(1,1,1);
-const geoCrate = new THREE.BoxGeometry(1,1,1);
-const geoCylinder = new THREE.CylinderGeometry(1,1,1, 6);
-const geoCone = new THREE.ConeGeometry(1,1, 5);
-const geoCapsule = new THREE.CapsuleGeometry(0.4, 1.0, 3, 6);
-const geoSphere = new THREE.SphereGeometry(0.25, 6, 6);
+  for (let i=0; i<5; i++) {
+    const x = cx + (Math.random()-0.5)*40;
+    const z = cz + (Math.random()-0.5)*40;
+    
+    // Ящик
+    const crate = new THREE.Mesh(GEO_BOX, MAT_CRATE);
+    crate.scale.set(2,2,2);
+    crate.position.set(x, 1, z);
+    crate.castShadow = SHADOWS;
+    scene.add(crate);
+    
+    // Коллизия ящика
+    obstacles.push(new THREE.Box3(
+      new THREE.Vector3(x-1, 0, z-1),
+      new THREE.Vector3(x+1, 2, z+1)
+    ));
 
-// ==================== УКРЫТИЯ (InstancedMesh для оптимизации) ====================
-const CRATE_COUNT = IS_MOBILE ? 12 : 18;
-const crateInst = new THREE.InstancedMesh(geoCrate, matCrate, CRATE_COUNT);
-crateInst.castShadow = SHADOWS;
-crateInst.receiveShadow = SHADOWS;
-crateInst.matrixAutoUpdate = false;
+    // Дерево
+    const tx = cx + (Math.random()-0.5)*40;
+    const tz = cz + (Math.random()-0.5)*40;
+    
+    const trunk = new THREE.Mesh(GEO_TRUNK, MAT_TRUNK);
+    trunk.position.set(tx, 1.5, tz);
+    trunk.castShadow = SHADOWS;
+    scene.add(trunk);
+    
+    const leaf = new THREE.Mesh(GEO_LEAF, MAT_LEAF);
+    leaf.position.set(tx, 4.2, tz);
+    leaf.castShadow = SHADOWS;
+    scene.add(leaf);
 
-const obstacles = []; // для коллизий (Box3) — считаем один раз
-const dummy = new THREE.Object3D();
-
-function placeCrate(i, x, z, size) {
-  dummy.position.set(x, size/2, z);
-  dummy.scale.set(size, size, size);
-  dummy.rotation.set(0, Math.random()*Math.PI, 0);
-  dummy.updateMatrix();
-  crateInst.setMatrixAt(i, dummy.matrix);
-
-  // Коллизия
-  const b = new THREE.Box3(
-    new THREE.Vector3(x - size/2, 0, z - size/2),
-    new THREE.Vector3(x + size/2, size, z + size/2)
-  );
-  obstacles.push(b);
+    // Коллизия дерева
+    obstacles.push(new THREE.Box3(
+      new THREE.Vector3(tx-0.4, 0, tz-0.4),
+      new THREE.Vector3(tx+0.4, 3, tz+0.4)
+    ));
+  }
 }
-
-for (let i=0;i<CRATE_COUNT;i++) {
-  placeCrate(i,
-    (Math.random()-0.5)*70,
-    (Math.random()-0.5)*70,
-    1.5 + Math.random()*2
-  );
-}
-crateInst.instanceMatrix.needsUpdate = true;
-scene.add(crateInst);
-
-// ==================== ДЕРЕВЬЯ (InstancedMesh x2: стволы + кроны) ====================
-const TREE_COUNT = IS_MOBILE ? 15 : 25;
-const trunkInst = new THREE.InstancedMesh(geoCylinder, matTrunk, TREE_COUNT);
-trunkInst.castShadow = SHADOWS;
-const leafInst = new THREE.InstancedMesh(geoCone, matLeaf, TREE_COUNT);
-leafInst.castShadow = SHADOWS;
-
-for (let i=0;i<TREE_COUNT;i++) {
-  const x = (Math.random()-0.5)*80;
-  const z = (Math.random()-0.5)*80;
-
-  dummy.position.set(x, 1.5, z);
-  dummy.scale.set(0.35, 3, 0.35);
-  dummy.rotation.set(0,0,0);
-  dummy.updateMatrix();
-  trunkInst.setMatrixAt(i, dummy.matrix);
-
-  dummy.position.set(x, 4.2, z);
-  dummy.scale.set(1.8, 3.5, 1.8);
-  dummy.updateMatrix();
-  leafInst.setMatrixAt(i, dummy.matrix);
-
-  // Коллизия ствола
-  obstacles.push(new THREE.Box3(
-    new THREE.Vector3(x-0.4, 0, z-0.4),
-    new THREE.Vector3(x+0.4, 3, z+0.4)
-  ));
-}
-trunkInst.instanceMatrix.needsUpdate = true;
-leafInst.instanceMatrix.needsUpdate = true;
-scene.add(trunkInst, leafInst);
-
-// ==================== AK-47 (в руках) ====================
-const weaponGroup = new THREE.Group();
-camera.add(weaponGroup);
-scene.add(camera);
-weaponGroup.position.set(0.35, -0.35, -0.7);
-
-const wRecv = new THREE.Mesh(geoBox, matMetal);
-wRecv.scale.set(0.08,0.14,0.55); weaponGroup.add(wRecv);
-
-const wBarrel = new THREE.Mesh(geoCylinder, matMetal);
-wBarrel.scale.set(0.02,0.5,0.02); wBarrel.rotation.x = Math.PI/2;
-wBarrel.position.set(0,0.03,-0.5); weaponGroup.add(wBarrel);
-
-const wGas = new THREE.Mesh(geoCylinder, matDark);
-wGas.scale.set(0.015,0.35,0.015); wGas.rotation.x = Math.PI/2;
-wGas.position.set(0,0.08,-0.35); weaponGroup.add(wGas);
-
-const wMag = new THREE.Mesh(geoBox, matDark);
-wMag.scale.set(0.06,0.27,0.08); wMag.position.set(0,-0.21,-0.03);
-wMag.rotation.x = 0.15; weaponGroup.add(wMag);
-
-const wStock = new THREE.Mesh(geoBox, matWood);
-wStock.scale.set(0.07,0.12,0.32); wStock.position.set(0,-0.02,0.42);
-weaponGroup.add(wStock);
-
-const wGrip = new THREE.Mesh(geoBox, matWood);
-wGrip.scale.set(0.05,0.16,0.07); wGrip.position.set(0,-0.16,0.18);
-wGrip.rotation.x = 0.25; weaponGroup.add(wGrip);
-
-const wHG = new THREE.Mesh(geoBox, matWood);
-wHG.scale.set(0.07,0.1,0.25); wHG.position.set(0,0.02,-0.32);
-weaponGroup.add(wHG);
-
-const muzzleFlash = new THREE.Mesh(geoSphere,
-  new THREE.MeshBasicMaterial({ color:0xffaa00, transparent:true, opacity:0, depthWrite:false }));
-muzzleFlash.position.set(0,0.03,-0.78); weaponGroup.add(muzzleFlash);
-const flashLight = new THREE.PointLight(0xffaa00, 0, 6);
-flashLight.position.copy(muzzleFlash.position); weaponGroup.add(flashLight);
+const generatedChunks = new Set();
 
 // ==================== ИГРОК ====================
 const player = {
-  pos: new THREE.Vector3(0, 1.7, 5),
+  pos: new THREE.Vector3(0, 1.7, 0),
   vel: new THREE.Vector3(),
   yaw: 0, pitch: 0,
   onGround: true, height: 1.7, health: 100
@@ -324,6 +208,7 @@ const weapon = {
   isADS:false, lastShot:0, reloading:false,
   recoilAccum:0, kick:0, recoilOffsetY:0, recoilOffsetX:0
 };
+
 const recoilPattern = [
   [0,1],[0.05,1],[0.1,1],[-0.05,1.1],[0.15,1],[0.2,0.9],[-0.1,0.9],[0.25,0.8],
   [0.3,0.8],[-0.2,0.9],[0.35,0.8],[-0.25,0.8],[0.4,0.7],[0.1,0.7],[-0.35,0.8],
@@ -332,14 +217,83 @@ const recoilPattern = [
 ];
 let shotCount = 0;
 
-// ==================== ИНВЕНТАРЬ / КРАФТ ====================
+const weaponGroup = new THREE.Group();
+camera.add(weaponGroup);
+scene.add(camera);
+weaponGroup.position.set(0.35, -0.35, -0.7);
+
+const MAT_METAL = new THREE.MeshStandardMaterial({ color:0x1a1a1a, metalness:0.9, roughness:0.4 });
+const MAT_WOOD  = new THREE.MeshStandardMaterial({ color:0x6b3a1a, roughness:0.7 });
+const MAT_DARK  = new THREE.MeshStandardMaterial({ color:0x0a0a0a, roughness:0.6 });
+
+const wRecv = new THREE.Mesh(GEO_BOX, MAT_METAL);
+wRecv.scale.set(0.08,0.14,0.55); weaponGroup.add(wRecv);
+
+const wBarrel = new THREE.Mesh(GEO_BOX, MAT_METAL);
+wBarrel.scale.set(0.04,0.04,0.5); wBarrel.position.set(0,0.03,-0.5); weaponGroup.add(wBarrel);
+
+const wMag = new THREE.Mesh(GEO_BOX, MAT_DARK);
+wMag.scale.set(0.06,0.27,0.08); wMag.position.set(0,-0.21,-0.03); wMag.rotation.x = 0.15; weaponGroup.add(wMag);
+
+const wStock = new THREE.Mesh(GEO_BOX, MAT_WOOD);
+wStock.scale.set(0.07,0.12,0.32); wStock.position.set(0,-0.02,0.42); weaponGroup.add(wStock);
+
+const wGrip = new THREE.Mesh(GEO_BOX, MAT_WOOD);
+wGrip.scale.set(0.05,0.16,0.07); wGrip.position.set(0,-0.16,0.18); wGrip.rotation.x = 0.25; weaponGroup.add(wGrip);
+
+const wHG = new THREE.Mesh(GEO_BOX, MAT_WOOD);
+wHG.scale.set(0.07,0.1,0.25); wHG.position.set(0,0.02,-0.32); weaponGroup.add(wHG);
+
+const muzzleFlash = new THREE.Mesh(new THREE.SphereGeometry(0.08,4,4), new THREE.MeshBasicMaterial({ color:0xffaa00, transparent:true, opacity:0, depthWrite:false }));
+muzzleFlash.position.set(0,0.03,-0.78); weaponGroup.add(muzzleFlash);
+const flashLight = new THREE.PointLight(0xffaa00, 0, 6);
+flashLight.position.copy(muzzleFlash.position); weaponGroup.add(flashLight);
+
+// ==================== ВРАГИ И МАНЕКЕН ====================
+const enemyMeshes = [];
+const enemies = [];
+const GEO_CAPSULE = new THREE.CapsuleGeometry(0.4, 1.0, 3, 6);
+const GEO_HEAD = new THREE.SphereGeometry(0.25, 6, 6);
+const MAT_ENEMY = new THREE.MeshStandardMaterial({ color:0xcc3333, flatShading:true });
+const MAT_HEAD = new THREE.MeshStandardMaterial({ color:0xffccaa, flatShading:true });
+
+function spawnEnemy(x,z){
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(GEO_CAPSULE, MAT_ENEMY);
+  body.position.y = 1.0; body.castShadow = SHADOWS;
+  const head = new THREE.Mesh(GEO_HEAD, MAT_HEAD);
+  head.position.y = 1.8; head.castShadow = SHADOWS;
+  g.add(body, head); g.position.set(x,0,z);
+  g.userData.hp = 100; g.userData.body = body; g.userData.head = head;
+  scene.add(g);
+  enemyMeshes.push(body, head);
+  enemies.push(g);
+}
+
+let npcDummy = null;
+function spawnNPCDummy(){
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(GEO_CAPSULE, new THREE.MeshStandardMaterial({ color:0x2277cc, flatShading:true }));
+  body.position.y = 1.05; body.castShadow = SHADOWS;
+  const head = new THREE.Mesh(GEO_HEAD, MAT_HEAD);
+  head.scale.set(1.1,1.1,1.1); head.position.y = 1.95; head.castShadow = SHADOWS;
+  const target = new THREE.Mesh(new THREE.CircleGeometry(0.2, 12), new THREE.MeshBasicMaterial({ color:0xff3333, side:THREE.DoubleSide }));
+  target.position.set(0, 1.2, -0.46);
+  g.add(body, head, target);
+  g.position.set(0, 0, -4);
+  g.userData.body = body; g.userData.head = head;
+  scene.add(g);
+  npcDummy = g;
+  enemyMeshes.push(body, head, target);
+}
+
+// ==================== ИНВЕНТАРЬ И КРАФТ ====================
 const inventory = { wood:30, stone:15, metal:25, ammo:60, ak:1 };
 const recipes = [
-  { id:'ak',     name:'🔫 AK-47',        cost:{metal:20,wood:10}, result:{ak:1} },
-  { id:'ammo',   name:'📦 Патроны x30',  cost:{metal:5,stone:3},  result:{ammo:30} },
-  { id:'reload', name:'🔄 +30 в магазин', cost:{ammo:1},           result:{__reload:30} },
-  { id:'medkit', name:'💊 Аптечка',      cost:{wood:5,stone:2},   result:{__heal:50} },
-  { id:'wall',   name:'🧱 Стена',        cost:{wood:15},          result:{__wall:1} }
+  { id:'ak', name:'🔫 AK-47', cost:{metal:20,wood:10}, result:{ak:1} },
+  { id:'ammo', name:'📦 Патроны x30', cost:{metal:5,stone:3}, result:{ammo:30} },
+  { id:'reload', name:'🔄 +30 в магазин', cost:{ammo:1}, result:{__reload:30} },
+  { id:'medkit', name:'💊 Аптечка', cost:{wood:5,stone:2}, result:{__heal:50} }
 ];
 const iconMap = { ak:'🔫', ammo:'📦', wood:'🪵', stone:'🪨', metal:'⚙️' };
 const nameMap = { ak:'AK-47', ammo:'Патроны', wood:'Дерево', stone:'Камень', metal:'Металл' };
@@ -353,30 +307,19 @@ const ammoEl = document.getElementById('ammo');
 const recoilFill = document.getElementById('recoil-fill');
 const hitmarker = document.getElementById('hitmarker');
 
-let uiDirty = true;
-
 function canCraft(r){ return Object.entries(r.cost).every(([k,v]) => (inventory[k]||0) >= v); }
-
 function craft(r){
   if (!canCraft(r)) return;
   Object.entries(r.cost).forEach(([k,v]) => inventory[k] -= v);
-  if (r.result.ak){ inventory.ak=(inventory.ak||0)+r.result.ak; weapon.ammo=weapon.magSize; }
+  if (r.result.ak) { inventory.ak = (inventory.ak||0)+r.result.ak; weapon.ammo = weapon.magSize; }
   if (r.result.ammo) inventory.ammo += r.result.ammo;
-  if (r.result.__reload){
+  if (r.result.__reload) {
     const need = weapon.magSize - weapon.ammo;
     const take = Math.min(need, inventory.ammo, r.result.__reload);
     weapon.ammo += take; inventory.ammo -= take;
   }
   if (r.result.__heal) player.health = Math.min(100, player.health + r.result.__heal);
-  if (r.result.__wall){
-    const dir = new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw));
-    // просто добавляем как obstacle (без меша — для простоты), но лучше пропускать
-    obstacles.push(new THREE.Box3(
-      new THREE.Vector3(player.pos.x + dir.x*3 - 1, 0, player.pos.z + dir.z*3 - 1),
-      new THREE.Vector3(player.pos.x + dir.x*3 + 1, 2, player.pos.z + dir.z*3 + 1)
-    ));
-  }
-  uiDirty = true;
+  renderUI();
 }
 
 function renderUI(){
@@ -406,58 +349,10 @@ function renderUI(){
   });
   healthEl.textContent = `❤️ ${Math.round(player.health)}`;
   ammoEl.innerHTML = `${weapon.ammo} <small>/ ${inventory.ammo}</small>`;
-  uiDirty = false;
 }
-renderUI();
 
 document.getElementById('inv-close').onclick = () => invEl.classList.remove('open');
 document.getElementById('craft-close').onclick = () => craftEl.classList.remove('open');
-
-// ==================== NPC-МАНЕКЕН ====================
-let npcDummy = null;
-let npcHP = 1000;
-const npcMaxHP = 1000;
-
-function spawnNPCDummy(){
-  const g = new THREE.Group();
-  const body = new THREE.Mesh(geoCapsule, matNpcBody);
-  body.position.y = 1.05; body.castShadow = SHADOWS;
-  const head = new THREE.Mesh(geoSphere, matNpcHead);
-  head.scale.set(1.1,1.1,1.1);
-  head.position.y = 1.95; head.castShadow = SHADOWS;
-  const target = new THREE.Mesh(
-    new THREE.CircleGeometry(0.2, 16),
-    new THREE.MeshBasicMaterial({ color:0xff3333, side:THREE.DoubleSide })
-  );
-  target.position.set(0, 1.2, -0.46);
-  g.add(body, head, target);
-  g.position.set(player.pos.x, 0, player.pos.z - 4);
-  g.userData.body = body;
-  g.userData.head = head;
-  scene.add(g);
-  npcDummy = g;
-  enemyMeshes.push(body, head, target);
-}
-
-// ==================== ВРАГИ ====================
-const enemyMeshes = [];
-const enemies = [];
-function spawnEnemy(x,z){
-  const g = new THREE.Group();
-  const body = new THREE.Mesh(geoCapsule, matEnemyBody);
-  body.position.y = 1.0; body.castShadow = SHADOWS;
-  const head = new THREE.Mesh(geoSphere, matEnemyHead);
-  head.position.y = 1.8; head.castShadow = SHADOWS;
-  g.add(body, head); g.position.set(x,0,z);
-  g.userData.hp = 100; g.userData.body = body; g.userData.head = head;
-  scene.add(g);
-  enemyMeshes.push(body, head);
-  enemies.push(g);
-}
-
-spawnNPCDummy();
-const ENEMY_COUNT = IS_MOBILE ? 3 : 5;
-for (let i=0;i<ENEMY_COUNT;i++) spawnEnemy((Math.random()-0.5)*50, (Math.random()-0.5)*50);
 
 // ==================== ТАЧ-УПРАВЛЕНИЕ ====================
 const joystick = document.getElementById('joystick');
@@ -513,54 +408,12 @@ renderer.domElement.addEventListener('touchend', e => {
 });
 
 let firing = false;
-const fireBtn = document.getElementById('btn-fire');
-fireBtn.addEventListener('touchstart', e => { e.preventDefault(); firing = true; }, { passive:false });
-fireBtn.addEventListener('touchend',   e => { e.preventDefault(); firing = false; }, { passive:false });
-fireBtn.addEventListener('touchcancel',() => firing = false);
+document.getElementById('btn-fire').addEventListener('touchstart', e => { e.preventDefault(); firing = true; }, { passive:false });
+document.getElementById('btn-fire').addEventListener('touchend',   e => { e.preventDefault(); firing = false; }, { passive:false });
 
-const adsBtn = document.getElementById('btn-ads');
-adsBtn.addEventListener('touchstart', e => { e.preventDefault(); weapon.isADS = true; }, { passive:false });
-adsBtn.addEventListener('touchend',   e => { e.preventDefault(); weapon.isADS = false; }, { passive:false });
+document.getElementById('btn-ads').addEventListener('touchstart', e => { e.preventDefault(); weapon.isADS = true; }, { passive:false });
+document.getElementById('btn-ads').addEventListener('touchend',   e => { e.preventDefault(); weapon.isADS = false; }, { passive:false });
 
-document.getElementById('btn-jump').addEventListener('touchstart', e => {
-  e.preventDefault();
-  if (player.onGround){ player.vel.y = 8; player.onGround = false; }
-}, { passive:false });
-
-document.getElementById('btn-reload').addEventListener('touchstart', e => {
-  e.preventDefault(); reload();
-}, { passive:false });
-
-document.getElementById('btn-inv').addEventListener('touchstart', e => {
-  e.preventDefault(); invEl.classList.toggle('open'); craftEl.classList.remove('open'); uiDirty = true;
-}, { passive:false });
-
-document.getElementById('btn-craft').addEventListener('touchstart', e => {
-  e.preventDefault(); craftEl.classList.toggle('open'); invEl.classList.remove('open'); uiDirty = true;
-}, { passive:false });
-
-// ==================== СТРЕЛЬБА (с пулингом) ====================
-const raycaster = new THREE.Raycaster();
-raycaster.far = 150;
-
-// Пул трассеров (переиспользуем 8 штук)
-const TRACER_POOL = 8;
-const tracers = [];
-const tracerGeo = new THREE.BufferGeometry();
-tracerGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
-const tracerMat = new THREE.LineBasicMaterial({ color:0xffcc00, transparent:true, opacity:1 });
-for (let i=0;i<TRACER_POOL;i++){
-  const line = new THREE.Line(tracerGeo.clone(), tracerMat.clone());
-  line.visible = false;
-  line.frustumCulled = false;
-  scene.add(line);
-  tracers.push({ mesh:line, life:0 });
-}
-let tracerIndex = 0;
-
-function reload(){
-  if (weapon.reloading || weapon.ammo === weapon.magSize) return;
-  const need = weapon.magSize - weapon.ammo;
-  if (inventory.ammo <= 0) return;
-  const take = Math.min(need, inventory.ammo);
-  weapon.reloading =
+document.getElementById('btn-jump').addEventListener('touchstart', e => { e.preventDefault(); if (player.onGround){ player.vel.y = 8; player.onGround = false; } }, { passive:false });
+document.getElementById('btn-reload').addEventListener('touchstart', e => { e.preventDefault(); reload(); }, { passive:false });
+document.getElementById('btn-inv').addEventListe
